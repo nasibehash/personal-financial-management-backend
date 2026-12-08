@@ -1,24 +1,22 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# restore first so the layer is cached until a project file changes
-COPY PersonalFinancialManagement.slnx ./
-COPY src/PersonalFinancialManagement.Domain/*.csproj src/PersonalFinancialManagement.Domain/
-COPY src/PersonalFinancialManagement.Application/*.csproj src/PersonalFinancialManagement.Application/
-COPY src/PersonalFinancialManagement.Infrastructure/*.csproj src/PersonalFinancialManagement.Infrastructure/
-COPY src/PersonalFinancialManagement.Api/*.csproj src/PersonalFinancialManagement.Api/
-RUN dotnet restore src/PersonalFinancialManagement.Api/PersonalFinancialManagement.Api.csproj
+COPY ["SpendWise.slnx", "./"]
+COPY ["src/SpendWise.Api/SpendWise.Api.csproj", "src/SpendWise.Api/"]
+COPY ["src/SpendWise.Application/SpendWise.Application.csproj", "src/SpendWise.Application/"]
+COPY ["src/SpendWise.Domain/SpendWise.Domain.csproj", "src/SpendWise.Domain/"]
+COPY ["src/SpendWise.Infrastructure/SpendWise.Infrastructure.csproj", "src/SpendWise.Infrastructure/"]
 
-COPY src/ src/
-RUN dotnet publish src/PersonalFinancialManagement.Api/PersonalFinancialManagement.Api.csproj \
-    -c Release --no-restore -o /app/publish
+RUN dotnet restore src/SpendWise.Api/SpendWise.Api.csproj
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+COPY . .
+RUN dotnet publish src/SpendWise.Api/SpendWise.Api.csproj -c Release -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS final
 WORKDIR /app
-COPY --from=build /app/publish .
 
-ENV ASPNETCORE_ENVIRONMENT=Production
-
-# Hosts such as Render pass the port to listen on in $PORT.
+ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
-ENTRYPOINT ["/bin/sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-8080} exec dotnet PersonalFinancialManagement.Api.dll"]
+
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "SpendWise.Api.dll"]

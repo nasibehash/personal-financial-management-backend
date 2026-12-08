@@ -1,9 +1,8 @@
+# Ignore generated build output and Git metadata
+.git
+.github
 **/bin/
 **/obj/
-**/.vs/
-**/.idea/
-.git/
-tests/
-**/appsettings.Local.json
-Dockerfile
-.dockerignore
+.vscode/
+*.user
+*.suo
